@@ -304,14 +304,16 @@ test.describe("account, sync and AI", () => {
 
   test("works offline after the first visit", async ({ page, context }) => {
     await open(page);
+    // The first visit installs the worker, which caches the whole app.
     await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.reload(); // let the worker take control and cache the shell
-    await expect(page.getByTestId("app")).toBeVisible();
     await context.setOffline(true);
     await page.reload();
     await expect(page.getByTestId("app")).toBeVisible();
     await addMemo(page, "電波なし");
     await expect(card(page, "電波なし")).toBeVisible();
+    // Flicking needs code that loads lazily; it must have been cached too.
+    await flickCard(page, "電波なし", "right");
+    expect(await count(page, "doing")).toBe(1);
     await context.setOffline(false);
     // The browser itself logs the failed /api/config request while offline; that is expected.
     errors = errors.filter((e) => !e.includes("ERR_INTERNET_DISCONNECTED"));

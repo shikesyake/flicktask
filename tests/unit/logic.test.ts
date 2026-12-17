@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countByStatus, mergeTasks, nextStamp, relativeTime, shouldCommit, swipeAction, visibleTasks, type Task } from "../../src/logic";
+import { countByStatus, flickVelocity, mergeTasks, nextStamp, relativeTime, shouldCommit, swipeAction, visibleTasks, type Task } from "../../src/logic";
 
 const t = (o: Partial<Task>): Task => ({ id: "x", text: "", status: "todo", deleted: false, createdAt: 1, updatedAt: 1, ...o });
 
@@ -24,6 +24,25 @@ describe("shouldCommit", () => {
     expect(shouldCommit(60, 900, 400)).toBe(true);
     expect(shouldCommit(60, -900, 400)).toBe(false);
     expect(shouldCommit(20, 2000, 400)).toBe(false);
+  });
+});
+
+describe("flickVelocity", () => {
+  it("measures px/s over the last 100 ms of the finger's own timestamps", () => {
+    const samples = [0, 10, 20, 30, 40].map((t, i) => ({ x: i * 20, t: 1000 + t }));
+    expect(flickVelocity(samples, 1045)).toBeCloseTo(2000);
+  });
+  it("is zero when the finger paused before lifting or barely moved", () => {
+    const samples = [{ x: 0, t: 0 }, { x: 80, t: 20 }];
+    expect(flickVelocity(samples, 200)).toBe(0);
+    expect(flickVelocity([{ x: 0, t: 0 }], 1)).toBe(0);
+  });
+  it("ignores movement older than 100 ms", () => {
+    const samples = [{ x: 0, t: 0 }, { x: 300, t: 50 }, { x: 300, t: 400 }, { x: 310, t: 410 }];
+    expect(flickVelocity(samples, 412)).toBeCloseTo(1000);
+  });
+  it("handles events that share a timestamp", () => {
+    expect(Number.isFinite(flickVelocity([{ x: 0, t: 5 }, { x: 90, t: 5 }], 5))).toBe(true);
   });
 });
 

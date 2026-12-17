@@ -1,7 +1,7 @@
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type PanInfo } from "motion/react";
 import { memo, useRef, useState, type KeyboardEvent } from "react";
 import { haptic } from "../haptics";
-import { COMMIT_RATIO, relativeTime, shouldCommit, swipeAction, swipeLabel, type SwipeAction, type SwipeDirection, type Task } from "../logic";
+import { COMMIT_RATIO, flickVelocity, relativeTime, shouldCommit, type PointerSample, swipeAction, swipeLabel, type SwipeAction, type SwipeDirection, type Task } from "../logic";
 import { STATUS_ICON, Trash } from "./Icons";
 
 type Props = {
@@ -29,6 +29,7 @@ export const TaskCard = memo(function TaskCard({ task, now, index, onAction, onO
   const [leaving, setLeaving] = useState(false);
   // A drag must never end as a tap (which would open the sheet).
   const dragged = useRef(false);
+  const samples = useRef<PointerSample[]>([]);
   const right = swipeAction(task.status, "right");
   const left = swipeAction(task.status, "left");
 
@@ -56,9 +57,10 @@ export const TaskCard = memo(function TaskCard({ task, now, index, onAction, onO
     onAction(task, direction === "right" ? right : left);
   }
 
-  function onDragEnd(_: unknown, info: PanInfo) {
-    if (shouldCommit(info.offset.x, info.velocity.x, width())) {
-      void fling(info.offset.x > 0 ? "right" : "left", info.velocity.x);
+  function onDragEnd(event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) {
+    const velocity = flickVelocity(samples.current, event.timeStamp);
+    if (shouldCommit(info.offset.x, velocity, width())) {
+      void fling(info.offset.x > 0 ? "right" : "left", velocity);
     } else {
       animate(x, 0, { type: "spring", stiffness: 600, damping: 38 });
     }
@@ -105,7 +107,14 @@ export const TaskCard = memo(function TaskCard({ task, now, index, onAction, onO
         dragMomentum={false}
         dragElastic={0}
         dragSnapToOrigin={false}
-        onPointerDown={() => (dragged.current = false)}
+        onPointerDown={(e) => {
+          dragged.current = false;
+          samples.current = [{ x: e.clientX, t: e.timeStamp }];
+        }}
+        onPointerMove={(e) => {
+          samples.current.push({ x: e.clientX, t: e.timeStamp });
+          if (samples.current.length > 12) samples.current.shift();
+        }}
         onDragStart={() => (dragged.current = true)}
         onDragEnd={onDragEnd}
         onTap={() => {

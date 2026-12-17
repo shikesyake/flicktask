@@ -1,9 +1,10 @@
 // Offline shell: the app opens instantly even without a connection.
-const CACHE = "flick-v1";
-const SHELL = ["/", "/manifest.webmanifest", "/icon.svg"];
+// Both placeholders are filled in at build time (see vite.config.ts).
+const CACHE = "flick-__VERSION__";
+const PRECACHE = "__PRECACHE__";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {

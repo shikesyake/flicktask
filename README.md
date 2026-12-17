@@ -95,7 +95,7 @@ npx wrangler d1 migrations apply flicktask-db --remote
 npm run deploy
 ```
 
-`main` への push で、GitHub Actions がテスト後に自動デプロイします（`CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` の Secrets が必要）。
+`main` への push で、GitHub Actions がテスト後に自動デプロイします（リポジトリの Secrets に `CLOUDFLARE_API_TOKEN` が必要）。
 
 ### Google ログインの設定
 

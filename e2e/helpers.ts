@@ -42,23 +42,28 @@ export async function flick(page: Page, target: Locator, dx: number, opts: { ste
   const x0 = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y }] });
+  const touch = (type: string, x?: number, timestamp?: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type: type as "touchStart",
+      touchPoints: x === undefined ? [] : [{ x, y }],
+      ...(timestamp === undefined ? {} : { timestamp }),
+    });
+
   if (burst) {
-    // A quick flick: the moves and the release arrive together, as from a fast finger.
-    const sent = [];
+    // A quick flick: events stamped 10 ms apart, as a fast finger produces them,
+    // however slowly this machine happens to deliver them.
+    const t0 = Date.now() / 1000;
+    await touch("touchStart", x0, t0);
+    for (let i = 1; i <= steps; i++) await touch("touchMove", x0 + (dx * i) / steps, t0 + i * 0.01);
+    await touch("touchEnd", undefined, t0 + steps * 0.01 + 0.004);
+  } else {
+    await touch("touchStart", x0);
     for (let i = 1; i <= steps; i++) {
-      sent.push(cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 + (dx * i) / steps, y }] }));
+      await touch("touchMove", x0 + (dx * i) / steps);
+      await page.waitForTimeout(stepMs);
     }
-    sent.push(cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }));
-    await Promise.all(sent);
-    await cdp.detach();
-    return;
+    await touch("touchEnd");
   }
-  for (let i = 1; i <= steps; i++) {
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 + (dx * i) / steps, y }] });
-    await page.waitForTimeout(stepMs);
-  }
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await cdp.detach();
 }
 

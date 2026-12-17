@@ -42,6 +42,22 @@ export function shouldCommit(offset: number, velocity: number, width: number): b
   return Math.abs(velocity) > 550 && Math.abs(offset) > 36 && Math.sign(velocity) === Math.sign(offset);
 }
 
+export type PointerSample = { x: number; t: number };
+
+/**
+ * Release velocity in px/s from the finger's own event timestamps, measured
+ * over the last 100 ms. A finger that paused before lifting has no velocity.
+ */
+export function flickVelocity(samples: PointerSample[], releaseAt: number): number {
+  if (samples.length < 2) return 0;
+  const last = samples[samples.length - 1];
+  if (releaseAt - last.t > 100) return 0;
+  let first = samples[samples.length - 2];
+  for (let i = samples.length - 2; i >= 0 && last.t - samples[i].t <= 100; i--) first = samples[i];
+  const dt = Math.max(last.t - first.t, 8);
+  return ((last.x - first.x) / dt) * 1000;
+}
+
 export function visibleTasks(tasks: Record<string, Task>, status: Status): Task[] {
   const list = Object.values(tasks).filter((t) => !t.deleted && t.status === status);
   // New memos on top; moved tasks on top of where they landed.
