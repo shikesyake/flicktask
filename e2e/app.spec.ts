@@ -244,6 +244,11 @@ test("a very quick swipe down on the handle closes the sheet", async ({ page }) 
   const box = (await page.locator(".sheet-handle").boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
+  page.on("console", (m) => console.log("DBG page:", m.text()));
+  console.log("DBG box", JSON.stringify(box), "hit", await page.evaluate(([px, py]) => { const el = document.elementFromPoint(px, py); return el ? `${el.tagName}.${el.className}` : "none"; }, [x, y]));
+  await page.evaluate(() => {
+    for (const t of ["pointerdown", "pointermove", "pointerup", "pointercancel", "touchstart", "touchend", "touchcancel"]) window.addEventListener(t, (e) => console.log(t, Math.round((e as PointerEvent).clientY ?? -1), Math.round(e.timeStamp), (e.target as Element).className), true);
+  });
   const cdp = await page.context().newCDPSession(page);
   // Down, three moves and up, all within ~40 ms: faster than one animation frame on slow machines.
   const t0 = Date.now() / 1000;
@@ -252,6 +257,8 @@ test("a very quick swipe down on the handle closes the sheet", async ({ page }) 
     await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + i * 25 }], timestamp: t0 + i * 0.01 });
   }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: t0 + 0.035 });
+  await page.waitForTimeout(500);
+  console.log("DBG after", await sheet.count(), "now", await page.evaluate(() => Math.round(performance.now())), "t0", t0);
   await expect(sheet).toHaveCount(0);
 });
 
