@@ -235,6 +235,26 @@ test.describe("task sheet", () => {
   });
 });
 
+test("a very quick swipe down on the handle closes the sheet", async ({ page }) => {
+  await open(page);
+  await addMemo(page, "素早く閉じる");
+  await card(page, "素早く閉じる").locator(".task-card").tap();
+  const sheet = page.getByTestId("task-sheet");
+  await settled(sheet);
+  const box = (await page.locator(".sheet-handle").boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  // Down, three moves and up, all within ~40 ms: faster than one animation frame on slow machines.
+  const t0 = Date.now() / 1000;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }], timestamp: t0 });
+  for (let i = 1; i <= 3; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + i * 25 }], timestamp: t0 + i * 0.01 });
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: t0 + 0.035 });
+  await expect(sheet).toHaveCount(0);
+});
+
 test.describe("account, sync and AI", () => {
   test("AI asks for sign-in when signed out", async ({ page }) => {
     await open(page);
