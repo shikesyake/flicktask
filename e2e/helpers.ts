@@ -98,15 +98,25 @@ export function toast(page: Page): Locator {
   return page.locator('[data-testid="toast"]:not([inert])');
 }
 
-/** Waits until an animating element stops moving. */
-export async function settled(locator: Locator) {
+/** Waits until a sheet has finished sliding up: no transform left and its position steady. */
+export async function sheetOpen(page: Page, testId: string) {
+  const sheet = page.getByTestId(testId);
+  await expect(sheet).toBeVisible();
   let last = "";
   await expect
-    .poll(async () => {
-      const box = JSON.stringify(await locator.boundingBox());
-      const same = box === last;
-      last = box;
-      return same;
-    }, { intervals: [100] })
+    .poll(
+      async () => {
+        const state = await sheet.evaluate((el) => {
+          const m = new DOMMatrix(getComputedStyle(el).transform);
+          const r = el.getBoundingClientRect();
+          return { ty: Math.round(m.m42), bottom: Math.round(r.bottom), h: window.innerHeight };
+        });
+        const key = JSON.stringify(state);
+        const steady = key === last && state.ty === 0 && state.bottom <= state.h;
+        last = key;
+        return steady;
+      },
+      { intervals: [50, 100, 100, 200] },
+    )
     .toBe(true);
 }

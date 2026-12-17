@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addMemo, card, count, devLogin, flick, flickCard, open, tab, settled, toast, waitSynced, watchErrors } from "./helpers";
+import { addMemo, card, count, devLogin, flick, flickCard, open, tab, sheetOpen, toast, waitSynced, watchErrors } from "./helpers";
 
 let errors: string[] = [];
 
@@ -219,8 +219,7 @@ test.describe("task sheet", () => {
     await addMemo(page, "引き下ろす");
     await card(page, "引き下ろす").locator(".task-card").tap();
     const handle = page.locator(".sheet-handle");
-    await expect(handle).toBeVisible();
-    await settled(page.getByTestId("task-sheet"));
+    await sheetOpen(page, "task-sheet");
     const box = (await handle.boundingBox())!;
     const cdp = await page.context().newCDPSession(page);
     const x = box.x + box.width / 2;
@@ -240,7 +239,7 @@ test("a very quick swipe down on the handle closes the sheet", async ({ page }) 
   await addMemo(page, "素早く閉じる");
   await card(page, "素早く閉じる").locator(".task-card").tap();
   const sheet = page.getByTestId("task-sheet");
-  await settled(sheet);
+  await sheetOpen(page, "task-sheet");
   const box = (await page.locator(".sheet-handle").boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
