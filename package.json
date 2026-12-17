@@ -1,0 +1,40 @@
+{
+  "name": "flicktask",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "preview": "npm run build && wrangler dev --port 8787",
+    "test": "npm run test:unit && npm run test:worker",
+    "test:unit": "vitest run --config vitest.unit.config.ts",
+    "test:worker": "vitest run --config vitest.worker.config.ts",
+    "test:e2e": "playwright test",
+    "db:migrate:local": "wrangler d1 migrations apply flicktask-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply flicktask-db --remote",
+    "deploy": "npm run build && wrangler d1 migrations apply flicktask-db --remote && wrangler deploy",
+    "cf-typegen": "wrangler types --strict-vars=false"
+  },
+  "dependencies": {
+    "hono": "^5.0.3",
+    "jose": "^6.3.1",
+    "motion": "^15.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.12.1",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.175.0"
+  }
+}

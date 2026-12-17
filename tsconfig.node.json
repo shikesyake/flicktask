@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": [
+      "ES2023",
+      "DOM"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": [
+      "node"
+    ],
+    "strict": true,
+    "skipLibCheck": true,
+    "composite": true,
+    "tsBuildInfoFile": "node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "emitDeclarationOnly": true,
+    "declarationDir": "node_modules/.tmp/types/tsconfig.node"
+  },
+  "include": [
+    "vite.config.ts",
+    "vitest.unit.config.ts",
+    "playwright.config.ts",
+    "e2e",
+    "scripts"
+  ]
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.shikesyake.flicktask",
+      "sha256_cert_fingerprints": ["4B:05:01:77:EE:CE:67:45:8A:93:E8:FE:C7:BF:28:56:56:F5:3B:1D:90:E7:85:DB:DF:18:32:26:3B:E1:A0:6B"]
+    }
+  }
+]
